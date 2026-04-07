@@ -674,6 +674,13 @@ class Gemma4ToolParser(ToolParser):
 
         current_args_json = json.dumps(current_args, ensure_ascii=False)
 
+        # Guard: if Gemma4 string-delimiter tokens (<|"|>) leaked into the
+        # parsed values (bare-value fallthrough during partial streaming), skip
+        # this emission.  _handle_tool_call_end will flush the correct args
+        # once the full <tool_call|> end token arrives.
+        if "<|" in current_args_json:
+            return None
+
         # Withhold trailing closing characters that may shift as more
         # tokens arrive. Strip trailing '}', '"', and ']' sequences
         # to get the "safe prefix".
